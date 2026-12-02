@@ -1,0 +1,20 @@
+import { beforeEach,describe,expect,it,vi } from "vitest";
+const m=vi.hoisted(()=>({find:vi.fn(),transaction:vi.fn(),updateMany:vi.fn(),count:vi.fn(),audit:vi.fn(),lock:vi.fn(),capture:vi.fn(),refund:vi.fn(),getRefund:vi.fn()}));
+vi.mock("@/lib/authorization",()=>({getCurrentUser:async()=>({id:"00000000-0000-4000-8000-000000000001",email:"test@example.com"})}));
+vi.mock("@/lib/marketplace/validation",()=>({isSameOrigin:()=>true}));
+vi.mock("@/lib/paystack/client",()=>({requireTestKey:()=>"test"}));
+vi.mock("@/lib/paystack/deposits",()=>({initiateRefund:vi.fn(),verifyDeposit:vi.fn(),refundStatus:vi.fn(),initializeDeposit:vi.fn()}));
+vi.mock("@/lib/paypal/client",()=>({PAYPAL_PROVIDER:"PAYPAL_SANDBOX",PAYPAL_CURRENCY:"USD",requireSandboxConfig:()=>({zarPerUsdMicros:18_500_000}),usdCentsForZar:vi.fn(),createDepositOrder:vi.fn(),captureDepositOrder:m.capture,refundCapture:m.refund,getRefund:m.getRefund}));
+vi.mock("@/lib/db",()=>({prisma:{securityDeposit:{findFirst:m.find},$transaction:m.transaction}}));
+import { POST } from "../../app/api/deposits/route";
+const id="00000000-0000-4000-8000-000000000002";
+const base={id,provider:"PAYPAL_SANDBOX",providerReference:"lendit-deposit-x",providerOrderId:"ORDER123",chargeAmountCents:541,chargeCurrency:"USD"};
+const post=(action:string)=>POST(new Request("http://localhost/api/deposits",{method:"POST",body:JSON.stringify({action,id})}));
+beforeEach(()=>{vi.resetAllMocks();m.transaction.mockImplementation(async f=>f({$queryRaw:m.lock,booking:{count:m.count},securityDeposit:{updateMany:m.updateMany},auditLog:{create:m.audit}}));m.updateMany.mockResolvedValue({count:1});m.count.mockResolvedValue(0);});
+describe("PayPal deposit route",()=>{
+ it("does not verify a deposit unless the capture matches",async()=>{m.find.mockResolvedValue({...base,status:"PENDING"});m.capture.mockResolvedValue(null);expect((await post("verify")).status).toBe(409);expect(m.updateMany).not.toHaveBeenCalled();});
+ it("stores the capture id when verified",async()=>{m.find.mockResolvedValue({...base,status:"PENDING"});m.capture.mockResolvedValue("CAP1");expect((await post("verify")).status).toBe(200);expect(m.capture).toHaveBeenCalledWith({orderId:"ORDER123",reference:"lendit-deposit-x",usdCents:541});expect(m.updateMany.mock.calls[0][0].data).toMatchObject({status:"VERIFIED",providerCaptureId:"CAP1"});});
+ it("reserves before refunding and marks a completed refund",async()=>{m.find.mockResolvedValue({...base,status:"VERIFIED",providerCaptureId:"CAP1"});m.refund.mockResolvedValue({refundId:"R1",status:"COMPLETED"});const res=await post("withdraw");expect(res.status).toBe(200);expect(m.updateMany.mock.calls[0][0].data.status).toBe("REFUND_PENDING");expect(m.updateMany.mock.calls[1][0].data).toMatchObject({status:"REFUNDED",providerRefundId:"R1"});});
+ it("blocks withdrawal with an uncleared booking",async()=>{m.find.mockResolvedValue({...base,status:"VERIFIED",providerCaptureId:"CAP1"});m.count.mockResolvedValue(1);expect((await post("withdraw")).status).toBe(409);expect(m.refund).not.toHaveBeenCalled();});
+ it("retries an uncertain refund with the same idempotency key",async()=>{m.find.mockResolvedValue({...base,status:"REFUND_PENDING",providerCaptureId:"CAP1",refundReference:"lendit-refund-y",providerRefundId:null});m.refund.mockResolvedValue({refundId:"R1",status:"PENDING"});expect((await post("refresh")).status).toBe(200);expect(m.refund).toHaveBeenCalledWith("CAP1","lendit-refund-y");expect(m.updateMany.mock.calls[0][0].data.status).toBeUndefined();});
+});

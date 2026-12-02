@@ -4,6 +4,7 @@ Lendit is a South African marketplace for renting clothing and tools owned by ot
 
 - [Getting started](getting-started.md): run the app and database, and create a local administrator.
 - [Paystack test checkout](paystack-test.md): test-mode setup and verification.
+- [PayPal sandbox deposits](paypal-sandbox.md): fallback deposit provider setup and limits.
 - [Firebase sign-in](firebase-auth.md): configuration, existing accounts and security.
 - [How the app works](how-it-works.md): accounts, listings, reviews, bookings and pricing.
 - [Technical guide](technical-guide.md): data, endpoints, protections and tests.
