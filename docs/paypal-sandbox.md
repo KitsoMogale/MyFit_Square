@@ -2,11 +2,15 @@
 
 PayPal is a fallback deposit provider in case Paystack activation is delayed. Like the Paystack integration, it is **sandbox only**: live credentials, `PAYPAL_ENVIRONMENT` other than `sandbox`, and production mode are rejected. Sandbox deposits cannot be used for bookings.
 
-## Important: currency
+## Currency, exchange rate and fees
 
-PayPal does not support South African rand. South African PayPal business accounts receive payments in US dollars. Lendit records each deposit in **rand** (the value it covers) and charges the **US dollar** equivalent at the fixed rate in `PAYPAL_ZAR_PER_USD`, rounded up to the cent. The USD amount charged is stored on the deposit, and refunds return exactly that USD amount.
+PayPal does not support South African rand. South African PayPal business accounts receive payments in US dollars. Lendit records each deposit in **rand** (the value it covers) and charges US dollars:
 
-This means renters carry exchange-rate risk and PayPal's conversion fees. Before PayPal is used for real money, decide how the rate is set and refreshed, how fees are shown, and whether a USD deposit is acceptable for rand-denominated item values.
+- **Exchange rate:** fetched automatically and cached for an hour, from the European Central Bank rate via frankfurter.dev, with open.er-api.com as a fallback. If both fail, the last rate is used for up to 24 hours; after that PayPal deposits are refused rather than priced on an old rate. `PAYPAL_ZAR_PER_USD` pins a fixed rate for testing; leave it empty otherwise. `PAYPAL_FX_BUFFER_BPS` optionally adds a margin (300 = 3%) against rate movement and the cost of converting dollars to rand if a claim is paid out.
+- **Fees:** the renter pays PayPal's fee. It is added on top (`PAYPAL_FEE_BPS` percentage and `PAYPAL_FEE_FIXED_CENTS` fixed fee in US cents), calculated so the full deposit remains after PayPal deducts its fee. The fee is shown before checkout and is **not refunded**: a refund returns the deposit amount only.
+- **Recorded on each deposit:** the rate used, the total charged and the fee, so refunds and audits do not depend on today's rate.
+
+The renter still carries exchange-rate risk: a refund returns the same US dollar amount, which may be worth more or less in rand by then.
 
 ## Set up a sandbox app
 
@@ -20,17 +24,18 @@ This means renters carry exchange-rate risk and PayPal's conversion fees. Before
    PAYPAL_ENVIRONMENT="sandbox"
    PAYPAL_CLIENT_ID="your-sandbox-client-id"
    PAYPAL_CLIENT_SECRET="your-sandbox-secret"
-   PAYPAL_ZAR_PER_USD="18.50"
+   PAYPAL_FEE_BPS="340"
+   PAYPAL_FEE_FIXED_CENTS="30"
    ```
 
 6. Apply the database migration and restart the app: `npm run db:migrate`, then `npm run dev`. `AUTH_URL` must be a localhost address, as for Paystack.
 
 ## Test a deposit
 
-1. Sign in and open `/deposits`. Select **PayPal (sandbox)**, enter a rand amount and note the USD amount shown.
+1. Sign in and open `/deposits`. Select **PayPal (sandbox)**, enter a rand amount and check the rate, fee and USD total shown.
 2. Select **Start test deposit**. You are sent to `sandbox.paypal.com`. Log in with the **sandbox Personal** account and pay.
 3. PayPal returns you to `/deposits`. A return alone does not confirm anything. Select **Verify payment**: the server captures the order and accepts it only if PayPal reports a completed capture for exactly this deposit's reference, currency and USD amount.
-4. Select **Request full refund**. The server refunds the full capture using the refund reference as PayPal's idempotency key. If the outcome is uncertain, **Refresh refund status** safely retries with the same key and cannot refund twice. A deposit is marked refunded only when PayPal reports the refund as `COMPLETED`.
+4. Select **Request full refund**. The server refunds the deposit amount (the fee is kept) using the refund reference as PayPal's idempotency key. If the outcome is uncertain, **Refresh refund status** safely retries with the same key and cannot refund twice. A deposit is marked refunded only when PayPal reports the refund as `COMPLETED`.
 
 You can confirm payments and refunds in the sandbox Business account at https://www.sandbox.paypal.com.
 
@@ -59,6 +64,6 @@ The tunnel address changes each time you restart a free tunnel; update the webho
 
 ## Not implemented yet
 
-- Live mode. Going live needs a verified PayPal **Business** account, live app credentials, a live-provider value that the booking checks accept (they currently accept only `PAYSTACK_LIVE`), a rate policy and a security review.
+- Live mode. See [paypal-live.md](paypal-live.md) for the business account and live credentials.
 
 See https://developer.paypal.com/docs/api/orders/v2/ and https://developer.paypal.com/docs/api/payments/v2/ .

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { PAYPAL_PROVIDER, captureDepositOrder, getRefund, readDepositOrder } from "./client";
+import { PAYPAL_PROVIDER, captureDepositOrder, getRefund, readDepositOrder, refundableUsdCents } from "./client";
 
 // Webhooks never trust the event body for amounts or statuses: every change is re-checked with the PayPal API first.
 export type WebhookResult = "ignored" | "updated" | "unchanged" | "unconfirmed";
@@ -53,7 +53,7 @@ export async function handlePaypalEvent(payload: unknown): Promise<WebhookResult
     if (!deposit) return "ignored";
     if (deposit.status !== "REFUND_PENDING") return "unchanged";
     if (!deposit.chargeAmountCents || (deposit.providerRefundId && deposit.providerRefundId !== ref.data.id)) return "ignored";
-    const status = await getRefund(ref.data.id, { refundReference: ref.data.invoice_id, usdCents: deposit.chargeAmountCents });
+    const status = await getRefund(ref.data.id, { refundReference: ref.data.invoice_id, usdCents: refundableUsdCents(deposit) });
     if (!status) return "unconfirmed";
     const done = status === "COMPLETED";
     return prisma.$transaction(async tx => {

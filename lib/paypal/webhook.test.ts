@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ find: vi.fn(), updateMany: vi.fn(), audit: vi.fn(), capture: vi.fn(), read: vi.fn(), getRefund: vi.fn() }));
 vi.mock("@/lib/db", () => ({ prisma: { securityDeposit: { findFirst: m.find }, $transaction: async (f: (tx: unknown) => unknown) => f({ securityDeposit: { updateMany: m.updateMany }, auditLog: { create: m.audit } }) } }));
-vi.mock("./client", () => ({ PAYPAL_PROVIDER: "PAYPAL_SANDBOX", captureDepositOrder: m.capture, readDepositOrder: m.read, getRefund: m.getRefund }));
+vi.mock("./client", () => ({ PAYPAL_PROVIDER: "PAYPAL_SANDBOX", captureDepositOrder: m.capture, readDepositOrder: m.read, getRefund: m.getRefund, refundableUsdCents: (d: { chargeAmountCents: number; chargeFeeCents?: number | null }) => d.chargeAmountCents - (d.chargeFeeCents ?? 0) }));
 import { handlePaypalEvent } from "./webhook";
 
 const pending = { id: "dep-1", status: "PENDING", providerReference: "lendit-deposit-x", providerOrderId: "ORDER1", chargeAmountCents: 541 };

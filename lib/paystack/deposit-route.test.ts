@@ -4,7 +4,8 @@ vi.mock("@/lib/authorization",()=>({getCurrentUser:async()=>({id:"00000000-0000-
 vi.mock("@/lib/marketplace/validation",()=>({isSameOrigin:()=>true}));
 vi.mock("@/lib/paystack/client",()=>({requireTestKey:()=>"test"}));
 vi.mock("@/lib/paystack/deposits",()=>({initiateRefund:m.initiate,verifyDeposit:vi.fn(),refundStatus:vi.fn(),initializeDeposit:vi.fn()}));
-vi.mock("@/lib/paypal/client",()=>({PAYPAL_PROVIDER:"PAYPAL_SANDBOX",PAYPAL_CURRENCY:"USD",requireSandboxConfig:vi.fn(),usdCentsForZar:vi.fn(),createDepositOrder:vi.fn(),captureDepositOrder:vi.fn(),refundCapture:vi.fn(),getRefund:vi.fn()}));
+vi.mock("@/lib/paypal/client",()=>({PAYPAL_PROVIDER:"PAYPAL_SANDBOX",PAYPAL_CURRENCY:"USD",requireSandboxConfig:()=>({}),refundableUsdCents:(d:{chargeAmountCents:number;chargeFeeCents:number|null})=>d.chargeAmountCents-(d.chargeFeeCents??0),createDepositOrder:vi.fn(),captureDepositOrder:vi.fn(),refundCapture:vi.fn(),getRefund:vi.fn()}));
+vi.mock("@/lib/paypal/rate",()=>({paypalDepositQuote:vi.fn()}));
 vi.mock("@/lib/db",()=>({prisma:{securityDeposit:{findFirst:m.find},$transaction:m.transaction}}));
 import { POST } from "../../app/api/deposits/route";
 const id="00000000-0000-4000-8000-000000000002";

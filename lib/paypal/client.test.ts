@@ -20,10 +20,10 @@ const order = (over: Record<string, unknown> = {}, capture: Record<string, unkno
 const expected = { orderId: "ORDER1234567", reference: ref, usdCents: 541 };
 
 describe("PayPal configuration", () => {
-  it("requires sandbox mode, credentials and a sane rate", () => {
-    expect(requireSandboxConfig().zarPerUsdMicros).toBe(18_500_000);
+  it("requires sandbox mode and credentials", () => {
+    expect(requireSandboxConfig().clientId).toBe("sandbox-client-id-aaaaaaaa");
     const valid = { ...process.env };
-    for (const change of [{ PAYPAL_ENVIRONMENT: "live" }, { PAYPAL_CLIENT_SECRET: "" }, { PAYPAL_ZAR_PER_USD: "abc" }, { PAYPAL_ZAR_PER_USD: "0.5" }, { NODE_ENV: "production" }]) {
+    for (const change of [{ PAYPAL_ENVIRONMENT: "live" }, { PAYPAL_CLIENT_SECRET: "" }, { NODE_ENV: "production" }]) {
       process.env = { ...valid, ...change } as NodeJS.ProcessEnv;
       expect(() => requireSandboxConfig()).toThrow();
     }

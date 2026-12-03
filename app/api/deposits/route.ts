@@ -6,7 +6,8 @@ import { isSameOrigin } from "@/lib/marketplace/validation";
 import { prisma } from "@/lib/db";
 import { requireTestKey } from "@/lib/paystack/client";
 import { initializeDeposit, verifyDeposit, initiateRefund, refundStatus } from "@/lib/paystack/deposits";
-import { PAYPAL_CURRENCY, PAYPAL_PROVIDER, captureDepositOrder, createDepositOrder, getRefund, refundCapture, requireSandboxConfig, usdCentsForZar } from "@/lib/paypal/client";
+import { PAYPAL_CURRENCY, PAYPAL_PROVIDER, captureDepositOrder, createDepositOrder, getRefund, refundCapture, refundableUsdCents, requireSandboxConfig } from "@/lib/paypal/client";
+import { paypalDepositQuote } from "@/lib/paypal/rate";
 
 const PROVIDERS = { paystack: "PAYSTACK_TEST", paypal: PAYPAL_PROVIDER } as const;
 const input=z.discriminatedUnion("action",[
@@ -39,8 +40,10 @@ export async function POST(request:Request) {
     catch { return NextResponse.json({error:"Configure a local AUTH_URL for testing."},{status:503}); }
     const reference=`lendit-deposit-${randomUUID()}`;
     if(provider===PAYPAL_PROVIDER) {
-      const usdCents=usdCentsForZar(data.amountCents,requireSandboxConfig().zarPerUsdMicros);
-      const deposit=await prisma.securityDeposit.create({data:{renterId:user.id,amountCents:data.amountCents,provider,providerReference:reference,chargeAmountCents:usdCents,chargeCurrency:PAYPAL_CURRENCY}});
+      let quote:Awaited<ReturnType<typeof paypalDepositQuote>>;
+      try { quote=await paypalDepositQuote(data.amountCents); } catch { return NextResponse.json({error:"The exchange rate is unavailable right now. Please try again shortly."},{status:503}); }
+      const usdCents=quote.chargeCents;
+      const deposit=await prisma.securityDeposit.create({data:{renterId:user.id,amountCents:data.amountCents,provider,providerReference:reference,chargeAmountCents:quote.chargeCents,chargeFeeCents:quote.feeCents,exchangeRateMicros:quote.zarPerUsdMicros,chargeCurrency:PAYPAL_CURRENCY}});
       try {
         const order=await createDepositOrder({reference,usdCents,returnUrl:callback,cancelUrl:cancel});
         await prisma.securityDeposit.update({where:{id:deposit.id},data:{providerOrderId:order.orderId}});
@@ -92,7 +95,7 @@ export async function POST(request:Request) {
     });
     if(!reserved) return NextResponse.json({error:"Withdrawal is unavailable while a rental is active or awaiting clearance, or this deposit is already being withdrawn."},{status:409});
     try {
-      if(isPaypal){const refund=await refundCapture(deposit.providerCaptureId!,reference);return NextResponse.json({ok:true,status:await recordRefund(refund.status,refund.refundId)});}
+      if(isPaypal){const refund=await refundCapture(deposit.providerCaptureId!,reference,refundableUsdCents(deposit));return NextResponse.json({ok:true,status:await recordRefund(refund.status,refund.refundId)});}
       await initiateRefund(deposit.providerReference,reference); return NextResponse.json({ok:true});
     }
     catch { return NextResponse.json({error:"The refund outcome is uncertain. Refresh its status or contact support; do not start another refund."},{status:502}); }
@@ -104,10 +107,10 @@ export async function POST(request:Request) {
       if(!deposit.providerCaptureId||!deposit.chargeAmountCents) return NextResponse.json({error:"This deposit has no confirmed PayPal capture."},{status:409});
       if(!deposit.providerRefundId) {
         // The original refund call had an uncertain outcome; repeating it with the same idempotency key returns the same refund.
-        const refund=await refundCapture(deposit.providerCaptureId,deposit.refundReference);
+        const refund=await refundCapture(deposit.providerCaptureId,deposit.refundReference,refundableUsdCents(deposit));
         return NextResponse.json({ok:true,status:await recordRefund(refund.status,refund.refundId)});
       }
-      const status=await getRefund(deposit.providerRefundId,{refundReference:deposit.refundReference,usdCents:deposit.chargeAmountCents});
+      const status=await getRefund(deposit.providerRefundId,{refundReference:deposit.refundReference,usdCents:refundableUsdCents(deposit)});
       if(!status) return NextResponse.json({error:"PayPal has not confirmed this refund. Contact support if it remains unresolved."},{status:409});
       return NextResponse.json({ok:true,status:await recordRefund(status)});
     }

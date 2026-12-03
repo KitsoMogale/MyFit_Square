@@ -6,43 +6,21 @@ const CHECKOUT_HOST = "www.sandbox.paypal.com";
 export const PAYPAL_PROVIDER = "PAYPAL_SANDBOX";
 export const PAYPAL_CURRENCY = "USD";
 
-type Config = { clientId: string; secret: string; zarPerUsdMicros: number };
+import { formatAmount, parseAmount } from "./pricing";
+export { formatAmount, parseAmount, parseRate, usdCentsForZar } from "./pricing";
 
-/** Exchange rate as rand per US dollar, e.g. "18.50". Returned in millionths so all money maths stays integer. */
-export function parseRate(value: string | undefined): number | null {
-  if (!value || !/^\d{1,4}(\.\d{1,6})?$/.test(value.trim())) return null;
-  const [whole, fraction = ""] = value.trim().split(".");
-  const micros = Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
-  return micros >= 1_000_000 && micros <= 1_000_000_000 ? micros : null;
-}
+type Config = { clientId: string; secret: string };
 
 export function requireSandboxConfig(): Config {
   const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
   const secret = process.env.PAYPAL_CLIENT_SECRET?.trim();
-  const zarPerUsdMicros = parseRate(process.env.PAYPAL_ZAR_PER_USD);
-  if (process.env.NODE_ENV === "production" || process.env.PAYPAL_ENVIRONMENT !== "sandbox" || !clientId || !secret || clientId.length < 20 || secret.length < 20 || !zarPerUsdMicros)
+  if (process.env.NODE_ENV === "production" || process.env.PAYPAL_ENVIRONMENT !== "sandbox" || !clientId || !secret || clientId.length < 20 || secret.length < 20)
     throw new Error("PayPal sandbox is unavailable.");
-  return { clientId, secret, zarPerUsdMicros };
+  return { clientId, secret };
 }
 
 export function paypalAvailable() {
   try { requireSandboxConfig(); return true; } catch { return false; }
-}
-
-/** Rounds up so the USD charged is never worth less than the rand deposit at the configured rate. */
-export function usdCentsForZar(zarCents: number, zarPerUsdMicros: number) {
-  if (!Number.isSafeInteger(zarCents) || zarCents <= 0) throw new Error("Invalid amount.");
-  return Math.ceil((zarCents * 1_000_000) / zarPerUsdMicros);
-}
-
-export function formatAmount(cents: number) {
-  if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error("Invalid amount.");
-  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
-}
-
-export function parseAmount(value: string): number | null {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value);
-  return match ? Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0")) : null;
 }
 
 let cachedToken: { value: string; expires: number } | null = null;
@@ -80,7 +58,7 @@ export async function createDepositOrder(input: { reference: string; usdCents: n
     method: "POST", requestId: input.reference,
     body: {
       intent: "CAPTURE",
-      purchase_units: [{ reference_id: "deposit", custom_id: input.reference, invoice_id: input.reference, description: "Lendit security deposit (sandbox)", amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(input.usdCents) } }],
+      purchase_units: [{ reference_id: "deposit", custom_id: input.reference, invoice_id: input.reference, description: "Lendit security deposit and non-refundable payment fee", amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(input.usdCents) } }],
       payment_source: { paypal: { experience_context: { brand_name: "Lendit", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
     },
   });
@@ -149,13 +127,19 @@ export async function verifyWebhookSignature(headers: Record<(typeof WEBHOOK_HEA
   return parsed.data.verification_status === "SUCCESS";
 }
 
-const refundSchema =z.object({ id: z.string(), status: z.string(), invoice_id: z.string().optional(), amount: money.optional() });
+/** What a refund returns: the deposit itself. The renter's payment fee is not refundable. */
+export function refundableUsdCents(deposit: { chargeAmountCents: number | null; chargeFeeCents: number | null }) {
+  if (!deposit.chargeAmountCents) throw new Error("Deposit has no PayPal charge.");
+  return deposit.chargeAmountCents - (deposit.chargeFeeCents ?? 0);
+}
 
-/** Full refund of a capture. The refund reference is the idempotency key, so retrying after a timeout cannot refund twice. */
-export async function refundCapture(captureId: string, refundReference: string) {
+const refundSchema = z.object({ id: z.string(), status: z.string(), invoice_id: z.string().optional(), amount: money.optional() });
+
+/** Refunds a capture (the deposit, excluding the renter's non-refundable fee). The refund reference is the idempotency key, so retrying after a timeout cannot refund twice. */
+export async function refundCapture(captureId: string, refundReference: string, usdCents: number) {
   const { ok, payload } = await paypal(`/v2/payments/captures/${encodeURIComponent(captureId)}/refund`, {
     method: "POST", requestId: refundReference,
-    body: { invoice_id: refundReference, note_to_payer: "Lendit security deposit refund" },
+    body: { invoice_id: refundReference, amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(usdCents) }, note_to_payer: "Lendit security deposit refund (payment fee not refundable)" },
   });
   const parsed = refundSchema.safeParse(payload);
   if (!ok || !parsed.success) throw new Error("PayPal refund failed.");

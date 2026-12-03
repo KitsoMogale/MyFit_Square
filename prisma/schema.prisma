@@ -115,6 +115,8 @@ model SecurityDeposit {
   refundStatus String?
   chargeAmountCents Int?
   chargeCurrency String?
+  chargeFeeCents Int?
+  exchangeRateMicros Int?
   providerOrderId String? @unique
   providerCaptureId String? @unique
   providerRefundId String? @unique
