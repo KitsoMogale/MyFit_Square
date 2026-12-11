@@ -1,6 +1,6 @@
-# Lendit documentation
+# MyFit Square documentation
 
-Lendit is a South African marketplace for renting clothing and tools owned by other people. Lendit is intended to manage every physical handover. The current app is a development foundation, not a live rental service.
+MyFit Square is a South African marketplace for renting clothing and tools owned by other people. MyFit Square is intended to manage every physical handover. The current app is a development foundation, not a live rental service.
 
 - [Getting started](getting-started.md): run the app and database, and create a local administrator.
 - [Paystack test checkout](paystack-test.md): test-mode setup and verification.

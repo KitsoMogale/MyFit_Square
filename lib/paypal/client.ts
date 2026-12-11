@@ -58,8 +58,8 @@ export async function createDepositOrder(input: { reference: string; usdCents: n
     method: "POST", requestId: input.reference,
     body: {
       intent: "CAPTURE",
-      purchase_units: [{ reference_id: "deposit", custom_id: input.reference, invoice_id: input.reference, description: "Lendit security deposit and non-refundable payment fee", amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(input.usdCents) } }],
-      payment_source: { paypal: { experience_context: { brand_name: "Lendit", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
+      purchase_units: [{ reference_id: "deposit", custom_id: input.reference, invoice_id: input.reference, description: "MyFit Square security deposit and non-refundable payment fee", amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(input.usdCents) } }],
+      payment_source: { paypal: { experience_context: { brand_name: "MyFit Square", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
     },
   });
   const parsed = z.object({ id: z.string().regex(/^[A-Z0-9]{10,40}$/), links: z.array(z.object({ rel: z.string(), href: z.string().url() })) }).safeParse(payload);
@@ -139,7 +139,7 @@ const refundSchema = z.object({ id: z.string(), status: z.string(), invoice_id: 
 export async function refundCapture(captureId: string, refundReference: string, usdCents: number) {
   const { ok, payload } = await paypal(`/v2/payments/captures/${encodeURIComponent(captureId)}/refund`, {
     method: "POST", requestId: refundReference,
-    body: { invoice_id: refundReference, amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(usdCents) }, note_to_payer: "Lendit security deposit refund (payment fee not refundable)" },
+    body: { invoice_id: refundReference, amount: { currency_code: PAYPAL_CURRENCY, value: formatAmount(usdCents) }, note_to_payer: "MyFit Square security deposit refund (payment fee not refundable)" },
   });
   const parsed = refundSchema.safeParse(payload);
   if (!ok || !parsed.success) throw new Error("PayPal refund failed.");

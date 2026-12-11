@@ -1,6 +1,6 @@
-# Lendit
+# MyFit Square
 
-Lendit is a South African managed rental marketplace. This repository is an **early foundation**, not a live booking system. Account registration and sign-in are implemented for development. The local marketplace supports owner submissions and reviewed public listings. Identity verification, payments, logistics, disputes and payouts are not implemented or enabled. Do not use it for live bookings.
+MyFit Square is a South African managed rental marketplace. This repository is an **early foundation**, not a live booking system. Account registration and sign-in are implemented for development. The local marketplace supports owner submissions and reviewed public listings. Identity verification, payments, logistics, disputes and payouts are not implemented or enabled. Do not use it for live bookings.
 
 ## Local setup
 

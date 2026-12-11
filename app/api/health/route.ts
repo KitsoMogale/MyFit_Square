@@ -1,2 +1,2 @@
 import { NextResponse } from "next/server";
-export function GET() { return NextResponse.json({ service: "lendit", status: "ok" }); }
+export function GET() { return NextResponse.json({ service: "myfit-square", status: "ok" }); }

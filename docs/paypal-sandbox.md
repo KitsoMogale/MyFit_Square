@@ -4,7 +4,7 @@ PayPal is a fallback deposit provider in case Paystack activation is delayed. Li
 
 ## Currency, exchange rate and fees
 
-PayPal does not support South African rand. South African PayPal business accounts receive payments in US dollars. Lendit records each deposit in **rand** (the value it covers) and charges US dollars:
+PayPal does not support South African rand. South African PayPal business accounts receive payments in US dollars. MyFit Square records each deposit in **rand** (the value it covers) and charges US dollars:
 
 - **Exchange rate:** fetched automatically and cached for an hour, from the European Central Bank rate via frankfurter.dev, with open.er-api.com as a fallback. If both fail, the last rate is used for up to 24 hours; after that PayPal deposits are refused rather than priced on an old rate. `PAYPAL_ZAR_PER_USD` pins a fixed rate for testing; leave it empty otherwise. `PAYPAL_FX_BUFFER_BPS` optionally adds a margin (300 = 3%) against rate movement and the cost of converting dollars to rand if a claim is paid out.
 - **Fees:** the renter pays PayPal's fee. It is added on top (`PAYPAL_FEE_BPS` percentage and `PAYPAL_FEE_FIXED_CENTS` fixed fee in US cents), calculated so the full deposit remains after PayPal deducts its fee. The fee is shown before checkout and is **not refunded**: a refund returns the deposit amount only.
@@ -15,7 +15,7 @@ The renter still carries exchange-rate risk: a refund returns the same US dollar
 ## Set up a sandbox app
 
 1. Sign in at https://developer.paypal.com with a PayPal account. A personal or business account works for the developer dashboard.
-2. Go to **Apps & Credentials**, make sure the **Sandbox** toggle is selected, and click **Create App**. Choose **Merchant** and give it a name such as `Lendit sandbox`.
+2. Go to **Apps & Credentials**, make sure the **Sandbox** toggle is selected, and click **Create App**. Choose **Merchant** and give it a name such as `MyFit Square sandbox`.
 3. Copy the **Client ID** and **Secret** for that app.
 4. Go to **Testing Tools → Sandbox Accounts**. PayPal creates a default *Business* (receives money) and *Personal* (buyer) account. Open the Personal account and note its email and password (use **View/Edit account** to see or reset the password). Use only these sandbox accounts in checkout.
 5. Add the following to the ignored `.env.local` file. Never commit the secret.
@@ -45,7 +45,7 @@ Without a webhook, a deposit is confirmed only when the renter selects **Verify 
 
 `/api/paypal/webhook` handles three events:
 
-| Event | What Lendit does |
+| Event | What MyFit Square does |
 | --- | --- |
 | `CHECKOUT.ORDER.APPROVED` | Captures the order (same idempotency key as the Verify button, so it can never be captured twice) and marks the deposit verified. |
 | `PAYMENT.CAPTURE.COMPLETED` | Re-reads the order from PayPal and marks the deposit verified only if the capture matches exactly. |

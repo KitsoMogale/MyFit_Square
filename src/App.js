@@ -11,7 +11,7 @@ const App = () => {
       <section className="hero">
         <h1>Lend-It. Rent-It. Trust-Us.</h1>
         <p>
-          Lendit helps you rent and lend items safely, with secure payments and trusted users in your area.
+          MyFit Square helps you rent and lend items safely, with secure payments and trusted users in your area.
         </p>
         <button className="hero-button">
           Get Started <FiArrowRight />
@@ -21,9 +21,9 @@ const App = () => {
 
       {/* Problem + Solution */}
       <section className="section problem-solution">
-        <h2>Why Lendit?</h2>
+        <h2>Why MyFit Square?</h2>
         <p>
-          Renting items is often expensive, risky, or simply inconvenient. Lendit changes that by letting you find and lend items nearby with full control and transparency.
+          Renting items is often expensive, risky, or simply inconvenient. MyFit Square changes that by letting you find and lend items nearby with full control and transparency.
         </p>
       </section>
 
@@ -64,7 +64,7 @@ const App = () => {
         <div className="grid grid-3">
           {[
             "It’s the easiest rental app I’ve used!",
-            "I trust Lendit to manage deposits safely.",
+            "I trust MyFit Square to manage deposits safely.",
             "I now make money from things I wasn’t using!",
           ].map((quote, i) => (
             <div key={i} className="card testimonial">
@@ -76,7 +76,7 @@ const App = () => {
 
       <section className="section download-cta">
   <h2>Get the App</h2>
-  <p>Download Lendit on your favorite app store.</p>
+  <p>Download MyFit Square on your favorite app store.</p>
   <div className="download-buttons">
     <a
       href="https://play.google.com/store/apps/details?id=com.lendit.app"
@@ -103,7 +103,7 @@ const App = () => {
 <footer>
   <div className="footer-grid">
     <div>
-      <h4>Lendit</h4>
+      <h4>MyFit Square</h4>
       <p>Your trusted rental companion.</p>
     </div>
     <div>
