@@ -39,4 +39,4 @@ For a plain-language guide to the app, local booking tests and remaining work, s
 
 For Firebase configuration and account migration details, see [docs/firebase-auth.md](docs/firebase-auth.md).
 
-For the isolated Paystack test checkout, see [docs/paystack-test.md](docs/paystack-test.md). PayPal sandbox deposits are available as a fallback provider; see [docs/paypal-sandbox.md](docs/paypal-sandbox.md). Live payments and deposit verification are not implemented.
+For the isolated Paystack test checkout, see [docs/paystack-test.md](docs/paystack-test.md). Payments now use PayShap with manual verification; see [docs/payshap-payments.md](docs/payshap-payments.md). Paystack and PayPal are paused (`CARD_PAYMENTS_ENABLED=false`). Live payments and deposit verification are not implemented.

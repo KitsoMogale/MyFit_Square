@@ -1,3 +1,4 @@
+import { cardPaymentsEnabled } from "@/lib/payshap";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -19,11 +20,12 @@ function available(provider:string){ try { if(provider===PAYPAL_PROVIDER) requir
 function localUrl(params:Record<string,string>={}){
   const url=new URL(process.env.AUTH_URL||"http://localhost:3000");
   if(!["localhost","127.0.0.1"].includes(url.hostname)||!["http:","https:"].includes(url.protocol)) throw new Error();
-  url.pathname="/deposits"; url.search=new URLSearchParams(params).toString(); url.hash="";
+  url.pathname="/deposits/card"; url.search=new URLSearchParams(params).toString(); url.hash="";
   return url.href;
 }
 
 export async function POST(request:Request) {
+  if(!cardPaymentsEnabled()) return NextResponse.json({error:"Card payments are paused. Use PayShap."},{status:503});
   const user=await getCurrentUser();
   if(!user) return NextResponse.json({error:"Sign in required."},{status:401});
   if(!isSameOrigin(request)) return NextResponse.json({error:"Invalid origin."},{status:403});

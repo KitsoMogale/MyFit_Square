@@ -1,3 +1,4 @@
+import { cardPaymentsEnabled } from "@/lib/payshap";
 import { NextResponse } from "next/server";
 import { WEBHOOK_HEADERS, requireSandboxConfig, verifyWebhookSignature } from "@/lib/paypal/client";
 import { handlePaypalEvent } from "@/lib/paypal/webhook";
@@ -6,6 +7,7 @@ const MAX_BYTES = 65536;
 
 // PayPal retries any non-2xx delivery, so transient failures and unconfirmed events return 503.
 export async function POST(request: Request) {
+  if (!cardPaymentsEnabled()) return new NextResponse(null, { status: 503 });
   try { requireSandboxConfig(); } catch { return new NextResponse(null, { status: 503 }); }
   if (!process.env.PAYPAL_WEBHOOK_ID?.trim()) return new NextResponse(null, { status: 503 });
   if (Number(request.headers.get("content-length") || 0) > MAX_BYTES) return new NextResponse(null, { status: 413 });

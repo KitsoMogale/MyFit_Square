@@ -1,20 +1,30 @@
-import { notFound,redirect } from "next/navigation";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/authorization";
 import { prisma } from "@/lib/db";
-import Deposits from "@/components/Deposits";
-import { requireTestKey } from "@/lib/paystack/client";
-import { PAYPAL_PROVIDER, paypalAvailable } from "@/lib/paypal/client";
-import { pricingConfig, zarPerUsdMicros } from "@/lib/paypal/rate";
-export const dynamic="force-dynamic";
-function paystackAvailable(){try{requireTestKey();return true;}catch{return false;}}
-export default async function DepositPage({searchParams}:{searchParams:Promise<{paypal?:string}>}){
- if(process.env.NODE_ENV==="production")notFound();
- const user=await getCurrentUser(); if(!user)redirect("/login");
- const {paypal}=await searchParams;
- const deposits=await prisma.securityDeposit.findMany({where:{renterId:user.id,provider:{in:["PAYSTACK_TEST",PAYPAL_PROVIDER]}},orderBy:{createdAt:"desc"},select:{id:true,amountCents:true,status:true,refundStatus:true,provider:true,chargeAmountCents:true,chargeFeeCents:true,chargeCurrency:true}});
- let pricing=null;
- if(paypalAvailable()){try{pricing={rateMicros:await zarPerUsdMicros(),...pricingConfig()};}catch{pricing=null;}}
- const providers={paystack:paystackAvailable(),paypal:!!pricing};
- const notice=paypal==="return"?"Back from PayPal. Select Verify payment below to capture and confirm it.":paypal==="cancel"?"PayPal checkout was cancelled. No money was taken.":"";
- return <main className="inner"><div className="eyebrow"><span/> DEVELOPMENT · TEST MODE</div><h1>Test your <em>deposit.</em></h1><p className="lead">Use Paystack test details or a PayPal sandbox buyer account. No real money moves, and test deposits cannot be used for bookings.</p><p>After checkout, verify the payment here. You can then request a full refund and refresh its status. Withdrawals are blocked while a rental is active or awaiting clearance.</p>{notice&&<p role="status">{notice}</p>}<Deposits deposits={deposits} providers={providers} pricing={pricing}/></main>;
+import { expireUnpaid } from "@/lib/booking/expiry";
+import { payshapId } from "@/lib/booking/pricing";
+import { statusLabel } from "@/lib/booking/labels";
+import { cardPaymentsEnabled, rand } from "@/lib/payshap";
+import { DepositForm, PayShapDetails, WithdrawDeposit } from "@/components/PayShap";
+
+export const dynamic = "force-dynamic";
+export default async function Deposits() {
+  const user = await getCurrentUser(); if (!user) redirect("/login");
+  await expireUnpaid();
+  const shapId = payshapId();
+  const deposits = await prisma.securityDeposit.findMany({ where: { renterId: user.id, provider: "PAYSHAP" }, orderBy: { createdAt: "desc" }, select: { id: true, amountCents: true, status: true, providerReference: true, createdAt: true } });
+  const pending = deposits.find(d => d.status === "PENDING");
+  return <main className="inner"><div className="eyebrow"><span /> SECURITY DEPOSIT</div><h1>Your <em>deposit.</em></h1>
+    <p className="lead">A deposit lets you rent items with delivery. It must be at least the value of the item you rent, and is refunded when you no longer need it. Prefer not to pay a deposit? You can leave your own item(s) of equal value as security when booking instead.</p>
+    {!shapId ? <p>Deposits are not open yet.</p> : pending
+      ? <><PayShapDetails amountCents={pending.amountCents} shapId={shapId} reference={pending.providerReference} status="Deposit not confirmed yet" /><p>Pay within 24 hours of requesting it, or the request expires.</p></>
+      : <DepositForm />}
+    <div className="listing-list">{deposits.filter(d => d !== pending).map(d => <article key={d.id}>
+      <h2>{rand(d.amountCents)} deposit</h2>
+      <p>{d.providerReference} · {statusLabel(d.status)} · {d.createdAt.toISOString().slice(0, 10)}</p>
+      {d.status === "VERIFIED" && <WithdrawDeposit id={d.id} />}
+    </article>)}</div>
+    {cardPaymentsEnabled() && process.env.NODE_ENV !== "production" && <p><Link className="inline-link" href="/deposits/card">Card payment testing →</Link></p>}
+  </main>;
 }

@@ -26,7 +26,10 @@ model User {
   items Item[]
   bookings Booking[]
   securityDeposits SecurityDeposit[]
+  ownedBookingItems BookingItem[]
   paystackTestPayments PaystackTestPayment[]
+  messages Message[] @relation("MessageThread")
+  sentMessages Message[] @relation("MessageSender")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -41,6 +44,7 @@ model ServiceArea {
   name String @unique
   active Boolean @default(false)
   items Item[]
+  deliveryLocations DeliveryLocation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -70,6 +74,8 @@ model Item {
   images ItemImage[]
   bookings Booking[]
   status ListingStatus @default(DRAFT)
+  companyOwned Boolean @default(false)
+  bookingItems BookingItem[]
   owner User @relation(fields: [ownerId], references: [id])
   category Category @relation(fields: [categoryId], references: [id])
   serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id])
@@ -102,6 +108,7 @@ enum DepositStatus {
   REFUND_PENDING
   RELEASED
   REFUNDED
+  EXPIRED
 }
 model SecurityDeposit {
   id String @id @default(uuid()) @db.Uuid
@@ -121,6 +128,7 @@ model SecurityDeposit {
   providerCaptureId String? @unique
   providerRefundId String? @unique
   verifiedAt DateTime?
+  refundedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   renter User @relation(fields: [renterId], references: [id], onDelete: Restrict)
@@ -135,8 +143,28 @@ model Booking {
   startDate DateTime @db.Date
   endDate DateTime @db.Date
   status BookingStatus @default(REQUESTED)
+  reference String? @unique
+  securityType String?
+  deliveryLocationId String? @db.Uuid
+  paymentDueAt DateTime?
+  paymentReceivedAt DateTime?
+  returnedAt DateTime?
+  completedAt DateTime?
+  cancelReason String?
+  collateralDescription String?
+  collateralValueCents Int?
+  collateralStatus String?
+  collateralNotes String?
+  ownerPayoutCents Int?
+  payoutMethod String?
+  payoutReference String?
+  paidOutAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  deliveryLocation DeliveryLocation? @relation(fields: [deliveryLocationId], references: [id], onDelete: Restrict)
+  collateralImages BookingCollateralImage[]
+  lines BookingItem[]
+  messages Message[]
   item Item @relation(fields: [itemId], references: [id])
   renter User @relation(fields: [renterId], references: [id])
   deposit SecurityDeposit? @relation(fields: [depositId], references: [id], onDelete: Restrict)
@@ -151,11 +179,14 @@ enum BookingStatus {
   CANCELLED
   PAYMENT_FAILED
   COMPLETED
+  AWAITING_SECURITY_REVIEW
+  RETURNED
+  EXPIRED
 }
 model BookingPriceSnapshot {
   id String @id @default(uuid()) @db.Uuid
   bookingId String @unique @db.Uuid
-  ruleId String @db.Uuid
+  ruleId String? @db.Uuid
   currency String @default("ZAR")
   replacementValueCents Int
   dailyRateBasisPoints Int
@@ -197,4 +228,68 @@ model AuditLog {
   entityId String
   createdAt DateTime @default(now())
   @@index([entityType, entityId])
+}
+
+model DeliveryLocation {
+  id String @id @default(uuid()) @db.Uuid
+  serviceAreaId String @db.Uuid
+  name String
+  distanceMetres Int
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  serviceArea ServiceArea @relation(fields: [serviceAreaId], references: [id])
+  bookings Booking[]
+  @@unique([serviceAreaId, name])
+}
+model BookingCollateralImage {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @db.Uuid
+  contentType String
+  data Bytes
+  createdAt DateTime @default(now())
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  @@index([bookingId])
+}
+model ReferenceCounter {
+  key String @id
+  value Int
+}
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  senderId String? @db.Uuid
+  fromStaff Boolean
+  bookingId String? @db.Uuid
+  body String
+  readByUserAt DateTime?
+  readByStaffAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation("MessageThread", fields: [userId], references: [id], onDelete: Cascade)
+  sender User? @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  @@index([userId, createdAt])
+}
+
+model BookingItem {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @db.Uuid
+  itemId String @db.Uuid
+  ownerId String @db.Uuid
+  rentalDate DateTime @db.Date
+  category String
+  companyOwned Boolean
+  valueCents Int
+  priceCents Int
+  commissionCents Int
+  ownerEarningsCents Int
+  active Boolean @default(true)
+  payoutMethod String?
+  payoutReference String?
+  paidOutAt DateTime?
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([bookingId])
+  @@index([ownerId])
 }

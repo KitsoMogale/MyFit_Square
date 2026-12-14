@@ -17,7 +17,7 @@ Register an account. A trusted person with direct local database access can gran
 node --env-file=.env scripts/grant-admin.mjs your@email.com
 ```
 
-Sign in and visit `/admin`. Create the first service area. Rates are 10% daily and 5% commission; R5/km logistics and deposit verification still need implementation. An owner can submit an item for review at `/dashboard/listings/new`. An administrator reviews it at `/admin/listings`.
+Sign in and visit `/admin`. Create the first service area. Run `npm run db:seed` for the clothing and shoes categories and the Rustenburg delivery areas. Pricing is described in `docs/payshap-payments.md`. An owner can submit an item for review at `/dashboard/listings/new`. An administrator reviews it at `/admin/listings`.
 
 ## Booking requests
 

@@ -11,7 +11,7 @@ import { POST } from "../../app/api/deposits/route";
 const id="00000000-0000-4000-8000-000000000002";
 const base={id,provider:"PAYPAL_SANDBOX",providerReference:"lendit-deposit-x",providerOrderId:"ORDER123",chargeAmountCents:541,chargeFeeCents:41,chargeCurrency:"USD"};
 const post=(action:string)=>POST(new Request("http://localhost/api/deposits",{method:"POST",body:JSON.stringify({action,id})}));
-beforeEach(()=>{vi.resetAllMocks();m.transaction.mockImplementation(async f=>f({$queryRaw:m.lock,booking:{count:m.count},securityDeposit:{updateMany:m.updateMany},auditLog:{create:m.audit}}));m.updateMany.mockResolvedValue({count:1});m.count.mockResolvedValue(0);});
+beforeEach(()=>{process.env.CARD_PAYMENTS_ENABLED="true";vi.resetAllMocks();m.transaction.mockImplementation(async f=>f({$queryRaw:m.lock,booking:{count:m.count},securityDeposit:{updateMany:m.updateMany},auditLog:{create:m.audit}}));m.updateMany.mockResolvedValue({count:1});m.count.mockResolvedValue(0);});
 describe("PayPal deposit route",()=>{
  it("does not verify a deposit unless the capture matches",async()=>{m.find.mockResolvedValue({...base,status:"PENDING"});m.capture.mockResolvedValue(null);expect((await post("verify")).status).toBe(409);expect(m.updateMany).not.toHaveBeenCalled();});
  it("stores the capture id when verified",async()=>{m.find.mockResolvedValue({...base,status:"PENDING"});m.capture.mockResolvedValue("CAP1");expect((await post("verify")).status).toBe(200);expect(m.capture).toHaveBeenCalledWith({orderId:"ORDER123",reference:"lendit-deposit-x",usdCents:541});expect(m.updateMany.mock.calls[0][0].data).toMatchObject({status:"VERIFIED",providerCaptureId:"CAP1"});});

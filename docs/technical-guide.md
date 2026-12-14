@@ -1,10 +1,10 @@
 # Technical guide
 
-The app uses Next.js App Router, TypeScript, Auth.js, Prisma and PostgreSQL. `compose.yaml` runs a local PostgreSQL container. The database schema and migrations are in `prisma/`; the seed creates clothing and tools categories. Local listing photos and evidence are stored in PostgreSQL, not Cloudinary.
+The app uses Next.js App Router, TypeScript, Auth.js, Prisma and PostgreSQL. `compose.yaml` runs a local PostgreSQL container. The database schema and migrations are in `prisma/`; the seed creates clothing and shoes categories, the Rustenburg service area and its delivery locations. Local listing photos and evidence are stored in PostgreSQL, not Cloudinary.
 
 ## Booking and pricing
 
-Daily rental is 10% of verified item value; platform commission is 5% of rental revenue. Logistics is R5 per kilometre actually travelled across all four staff transfers. Route estimation, actual-distance capture, final adjustments and deposit payment integrations are not implemented. The database stores a deposit record and enforces one active booking per renter; no endpoint marks a deposit verified. `lib/booking/eligibility.ts` contains calculation helpers; these do not represent verified money or routing data.
+Pricing lives in `lib/booking/pricing.ts` (clothing R30/item, shoes 5% of value, 10% commission or 100% for company items, delivery R3/km × 4). Each booked item is a `BookingItem` row; a unique partial index allows an item in only one active booking per day, and a trigger releases lines when a booking is cancelled or expires. Admin workflow rules are in `lib/booking/workflow.ts`.
 
 Booking and quote endpoints are deliberately closed in all environments. Earlier development booking records and historical snapshots remain in the database. The PostgreSQL `btree_gist` exclusion constraint blocks overlapping active bookings, and a trigger rejects updates to existing snapshots. These are foundations, not a complete payment or deposit workflow. Migration requires permission to install the `btree_gist` extension.
 
