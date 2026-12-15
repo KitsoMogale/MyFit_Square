@@ -5,7 +5,7 @@ import { AddToBasket } from "@/components/PayShap";
 import { getCurrentUser } from "@/lib/authorization";
 import { bookingEnabled, itemPriceCents } from "@/lib/booking/pricing";
 import { prisma } from "@/lib/db";
-import { publicListingSelect, money } from "@/lib/marketplace/listings";
+import { publicListingSelect, money, listedBy } from "@/lib/marketplace/listings";
 
 export const dynamic = "force-dynamic";
 export default async function ItemDetail({ params }: { params: Promise<{ itemId: string }> }) {
@@ -19,6 +19,7 @@ export default async function ItemDetail({ params }: { params: Promise<{ itemId:
       <div>
         {price !== null && <h2>{money(price)} <small>/ day, plus delivery</small></h2>}
         <p>Security deposit: <strong>{money(item.replacementValueCents)}</strong></p>
+        <p>Listed by <strong>{listedBy(item)}</strong></p>
         {item.size !== null && <p>Size: <strong>{item.size}</strong></p>}
         {item.description && <><h3>About this item</h3><p>{item.description}</p></>}
         {!bookingEnabled() || price === null ? <p><strong>Bookings are not open yet.</strong></p>

@@ -24,15 +24,15 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
   const bookings = await prisma.booking.findMany({
     where: search ? { reference: { contains: search } } : { status: { in: current.statuses } },
     orderBy: { createdAt: "asc" }, take: 100,
-    include: { item: { select: { title: true, owner: { select: { name: true, email: true } } } }, renter: { select: { id: true, name: true, email: true } }, priceSnapshot: true, deliveryLocation: { select: { name: true } }, collateralImages: { select: { id: true } }, lines: { include: { item: { select: { title: true } }, owner: { select: { name: true, email: true } } } } },
+    include: { item: { select: { title: true, companyOwned: true, owner: { select: { name: true, email: true } } } }, renter: { select: { id: true, name: true, email: true } }, priceSnapshot: true, deliveryLocation: { select: { name: true } }, collateralImages: { select: { id: true } }, lines: { include: { item: { select: { title: true } }, owner: { select: { name: true, email: true } } } } },
   });
   return <main className="inner"><div className="eyebrow"><span /> ADMINISTRATION</div><h1>Bookings <em>&amp; payments.</em></h1>
     <p className="filters">{Object.entries(VIEWS).map(([k, v]) => <Link key={k} className={k === view && !search ? "button small" : "inline-link"} href={`/admin/bookings?view=${k}`}>{v.title}</Link>)}</p>
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Search reference, e.g. MFS-2026-00125" /><button className="button small">Find</button></form>
     {!bookings.length ? <p>Nothing here.</p> : <div className="listing-list">{bookings.map(b => <article key={b.id}>
       <h2>{b.reference ?? "Earlier request"} · {statusLabel(b.status)}</h2>
-      {b.lines.length ? <ul>{b.lines.map(l => <li key={l.id}><strong>{l.item.title}</strong> ({l.category}) · {rand(l.priceCents)} · {l.companyOwned ? "company-owned, we keep 100%" : <>owner {l.owner.name ?? l.owner.email} gets {rand(l.ownerEarningsCents)}{l.paidOutAt ? ` · paid ${l.payoutMethod} ${l.payoutReference}` : ""}</>}</li>)}</ul>
-        : <p><strong>{b.item.title}</strong> · owner {b.item.owner.name} ({b.item.owner.email})</p>}
+      {b.lines.length ? <ul>{b.lines.map(l => <li key={l.id}><strong>{l.item.title}</strong> ({l.category}) · {rand(l.priceCents)} · {l.companyOwned ? "MyFit Square (company-owned), we keep 100%" : <>owner {l.owner.name ?? l.owner.email} gets {rand(l.ownerEarningsCents)}{l.paidOutAt ? ` · paid ${l.payoutMethod} ${l.payoutReference}` : ""}</>}</li>)}</ul>
+        : <p><strong>{b.item.title}</strong> · owner {b.item.companyOwned ? "MyFit Square" : `${b.item.owner.name ?? ""} (${b.item.owner.email})`}</p>}
       <p>Renter: {b.renter.name} ({b.renter.email}) · <Link className="inline-link" href={`/admin/messages/${b.renter.id}`}>Message renter</Link></p>
       <p>{b.startDate.toISOString().slice(0, 10)}{b.endDate.getTime() !== b.startDate.getTime() ? ` to ${b.endDate.toISOString().slice(0, 10)}` : ""} · {b.securityType === "ITEM" ? "Item as security, renter collects" : b.deliveryLocation ? `Deposit, deliver to ${b.deliveryLocation.name}` : ""}</p>
       {b.priceSnapshot && <p>Expected payment: <strong>{rand(b.priceSnapshot.renterTotalCents)}</strong> (rental {rand(b.priceSnapshot.rentalFeeCents)} + delivery {rand(b.priceSnapshot.logisticsFeeCents)}) · We keep {rand(b.priceSnapshot.platformCommissionCents)} · Owners get {rand(b.priceSnapshot.ownerEarningsCents)}</p>}

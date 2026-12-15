@@ -9,7 +9,8 @@
     "test": "vitest run lib",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "node --env-file=.env prisma/seed.mjs"
+    "db:seed": "node --env-file=.env prisma/seed.mjs",
+    "firebase:unlink": "node --env-file=.env scripts/unlink-firebase.mjs"
   },
   "dependencies": {
     "@imgly/background-removal-node": "^1.4.5",
