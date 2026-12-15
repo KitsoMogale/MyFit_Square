@@ -8,7 +8,8 @@ import { eligibleFirebaseIdentity } from "@/lib/firebase/identity";
 import { resolveFirebaseAccount } from "@/lib/firebase/accounts";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
+  // Stay signed in for 30 days; the session is renewed while the site is in use.
+  session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   pages: { signIn: "/login" },
   providers: [
     Credentials({id:"legacy",name:"Existing local account",credentials:{email:{},password:{}},async authorize(input){const parsed=credentialsSchema.safeParse(input);if(!parsed.success)return null;const user=await prisma.user.findUnique({where:{email:parsed.data.email}});if(!user?.passwordHash||!(await compare(parsed.data.password,user.passwordHash)))return null;return {id:user.id,name:user.name,email:user.email};}}),

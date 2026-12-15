@@ -3,6 +3,9 @@ import { getCurrentUser } from "@/lib/authorization";
 import { prisma } from "@/lib/db";
 import { imageType, isSameOrigin, listingSchema } from "@/lib/marketplace/validation";
 import { PRICED_CATEGORIES } from "@/lib/booking/pricing";
+import { whiteBackground } from "@/lib/images/white-background";
+export const runtime="nodejs";
+export const maxDuration=120;
 export async function POST(request: Request) {
  const user=await getCurrentUser(); if(!user) return NextResponse.json({error:"Sign in required."},{status:401});
  if(!isSameOrigin(request)) return NextResponse.json({error:"Invalid origin."},{status:403});
@@ -20,6 +23,8 @@ export async function POST(request: Request) {
  // Company-owned items are uploaded by administrators and published straight away; the company keeps 100% of their rental.
  const companyOwned=form.get("companyOwned")==="on";
  if(companyOwned&&!user.roles.some(r=>r.role==="ADMIN")) return NextResponse.json({error:"Only administrators can add company-owned items."},{status:403});
+ // Item photos get a plain white background (done locally). Value evidence is kept exactly as uploaded.
+ for(const image of images) if(image.kind==="PHOTO") Object.assign(image,await whiteBackground(image.data).then(({data,contentType})=>({data,contentType})).catch(()=>({})));
  const item=await prisma.$transaction(async tx=>{const created=await tx.item.create({data:{...data,ownerId:user.id,companyOwned,status:companyOwned?"APPROVED":"PENDING_REVIEW",...(companyOwned?{reviewedAt:new Date(),reviewedById:user.id,reviewNotes:"Company-owned item added by an administrator."}:{}),availableFrom:new Date(`${availableFrom}T00:00:00.000Z`),availableUntil:new Date(`${availableUntil}T00:00:00.000Z`),images:{create:images}},select:{id:true}}); await tx.auditLog.create({data:{actorId:user.id,action:companyOwned?"COMPANY_ITEM_ADDED":"LISTING_SUBMITTED",entityType:"Item",entityId:created.id}}); return created;});
  return NextResponse.json({id:item.id},{status:201});
 }

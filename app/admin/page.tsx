@@ -30,7 +30,7 @@ export default async function Admin() {
       <article><h2>Deposits</h2><p>{deposits} deposit(s) awaiting payment or refund</p><Link className="button" href="/admin/deposits">Manage deposits →</Link></article>
       <article><h2>Messages</h2><p>{unread} unread customer message(s)</p><Link className="button" href="/admin/messages">Open messages →</Link></article>
       <article><h2>Delivery locations</h2><p>{locations} active location(s)</p><Link className="button" href="/admin/delivery-locations">Manage locations →</Link></article>
-      <article><h2>Listings</h2><p>{listings} listing(s) awaiting review</p><Link className="button" href="/admin/listings">Review listings →</Link></article>
+      <article><h2>Listings</h2><p>{listings} listing(s) awaiting review</p><Link className="button" href="/admin/items">Company items →</Link> <Link className="button" href="/admin/listings">Review listings →</Link></article>
     </div>
     <h2>Pricing</h2>
     <p>Bookings are for one day. Clothing: R30 per item. Shoes: 5% of the verified value. Commission: 10% of each item&apos;s price; company-owned items keep 100%. Delivery: R3/km from the taxi rank, × 4 trips. No delivery charge when the renter leaves an item as security.</p>

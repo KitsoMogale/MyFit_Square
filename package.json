@@ -12,6 +12,7 @@
     "db:seed": "node --env-file=.env prisma/seed.mjs"
   },
   "dependencies": {
+    "@imgly/background-removal-node": "^1.4.5",
     "@prisma/client": "^6.19.0",
     "bcryptjs": "^3.0.3",
     "firebase": "^11.10.0",
@@ -21,6 +22,7 @@
     "next-auth": "^5.0.0-beta.30",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "sharp": "^0.35.6",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -30,5 +32,10 @@
     "prisma": "^6.19.0",
     "typescript": "^5.0.0",
     "vitest": "^3.0.0"
+  },
+  "overrides": {
+    "@imgly/background-removal-node": {
+      "sharp": "$sharp"
+    }
   }
 }
