@@ -60,7 +60,8 @@ model Item {
   categoryId String @db.Uuid
   serviceAreaId String @db.Uuid
   title String
-  description String
+  description String @default("")
+  size Float?
   replacementValueCents Int
   condition String @default("")
   specifications String @default("")

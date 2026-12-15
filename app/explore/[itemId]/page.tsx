@@ -14,13 +14,13 @@ export default async function ItemDetail({ params }: { params: Promise<{ itemId:
   if (!item) notFound();
   let price: number | null = null; try { price = itemPriceCents(item.category.slug, item.replacementValueCents); } catch { price = null; }
   const user = bookingEnabled() ? await getCurrentUser() : null;
-  return <main className="inner"><div className="eyebrow"><span /> {item.category.name.toUpperCase()} · {item.generalArea.toUpperCase()}</div><h1>{item.title}</h1>
+  return <main className="inner"><div className="eyebrow"><span /> {item.category.name.toUpperCase()}</div><h1>{item.title}</h1>
     <div className="detail-grid"><div className="gallery">{item.images.map(image => <img key={image.id} src={`/api/listings/${item.id}/images/${image.id}`} alt={`Photo of ${item.title}`} />)}</div>
       <div>
         {price !== null && <h2>{money(price)} <small>/ day, plus delivery</small></h2>}
-        <p>Security needed: {money(item.replacementValueCents)} (the item&apos;s verified value), as a PayShap deposit or your own item of equal value.</p>
-        <p>Available: {item.availableFrom?.toISOString().slice(0, 10)} to {item.availableUntil?.toISOString().slice(0, 10)} · Service area: {item.serviceArea.name}</p>
-        <h3>About this item</h3><p>{item.description}</p><h3>Condition</h3><p>{item.condition}</p><h3>Size or specifications</h3><p>{item.specifications}</p>
+        <p>Security deposit: <strong>{money(item.replacementValueCents)}</strong></p>
+        {item.size !== null && <p>Size: <strong>{item.size}</strong></p>}
+        {item.description && <><h3>About this item</h3><p>{item.description}</p></>}
         {!bookingEnabled() || price === null ? <p><strong>Bookings are not open yet.</strong></p>
           : !user ? <p><Link className="button" href="/login">Sign in to book →</Link></p>
           : <><AddToBasket itemId={item.id} /><p><small>Book several items for the same day in one booking, for example a whole outfit.</small></p></>}

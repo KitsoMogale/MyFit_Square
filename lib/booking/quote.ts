@@ -11,15 +11,14 @@ export function todayInSA() { return new Intl.DateTimeFormat("en-CA", { timeZone
 export async function quote(itemIds: string[], date: string, renterId: string, security: Security, db: Db = prisma) {
   const found = await db.item.findMany({
     where: { id: { in: itemIds }, status: "APPROVED", serviceArea: { active: true }, category: { slug: { in: [...PRICED_CATEGORIES] } } },
-    select: { id: true, title: true, ownerId: true, serviceAreaId: true, replacementValueCents: true, companyOwned: true, availableFrom: true, availableUntil: true, category: { select: { slug: true } } },
+    select: { id: true, title: true, ownerId: true, serviceAreaId: true, replacementValueCents: true, companyOwned: true, category: { select: { slug: true } } },
   });
   if (found.length !== itemIds.length) throw new Error("Item is no longer available. Remove it and try again.");
   const items = itemIds.map(id => found.find(i => i.id === id)!);
   if (new Set(items.map(i => i.serviceAreaId)).size > 1) throw new Error("Choose items from one service area per booking.");
   if (items.some(i => i.ownerId === renterId)) throw new Error("You cannot rent your own item.");
   if (date < todayInSA()) throw new Error("Choose today or a future date.");
-  const unavailable = items.find(i => !i.availableFrom || !i.availableUntil || date < i.availableFrom.toISOString().slice(0, 10) || date > i.availableUntil.toISOString().slice(0, 10));
-  if (unavailable) throw new Error(`Dates are outside the available period for "${unavailable.title}".`);
+  if (date > new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)) throw new Error("Bookings open up to 90 days ahead.");
   if (await db.booking.count({ where: { renterId, status: { in: [...ACTIVE_BOOKING] } } })) throw new Error("Only one active rental is allowed at a time.");
 
   const totalValueCents = items.reduce((t, i) => t + i.replacementValueCents, 0);

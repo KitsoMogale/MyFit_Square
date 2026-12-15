@@ -25,7 +25,6 @@ export function PayShapDetails({ amountCents, shapId, reference, status }: { amo
     <p><strong>Payment reference</strong><br /><code>{reference}</code> <CopyButton value={reference} label="Copy reference" /></p>
     <p role="status"><strong>{status}</strong></p>
     <ol>
-      <li>Open your banking app and choose PayShap.</li>
       <li>Enter our PayShap ID and the exact amount: {money(amountCents)}.</li>
       <li>Use <strong>{reference}</strong> as the reference, so we can match your payment.</li>
       <li>Confirm the payment. We confirm here once it shows in our bank account; screenshots are not needed.</li>
