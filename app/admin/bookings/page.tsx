@@ -31,6 +31,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Search reference, e.g. MFS-2026-00125" /><button className="button small">Find</button></form>
     {!bookings.length ? <p>Nothing here.</p> : <div className="listing-list">{bookings.map(b => <article key={b.id}>
       <h2>{b.reference ?? "Earlier request"} · {statusLabel(b.status)}</h2>
+      {b.status === "AWAITING_PAYMENT" && b.renterPaidAt && <p role="status"><strong>Renter says they paid</strong> ({b.renterPaidAt.toISOString().slice(0, 16).replace("T", " ")} UTC). Check the bank for {b.reference} before marking paid.</p>}
       {b.lines.length ? <ul>{b.lines.map(l => <li key={l.id}><strong>{l.item.title}</strong> ({l.category}) · {rand(l.priceCents)} · {l.companyOwned ? "MyFit Square (company-owned), we keep 100%" : <>owner {l.owner.name ?? l.owner.email} gets {rand(l.ownerEarningsCents)}{l.paidOutAt ? ` · paid ${l.payoutMethod} ${l.payoutReference}` : ""}</>}</li>)}</ul>
         : <p><strong>{b.item.title}</strong> · owner {b.item.companyOwned ? "MyFit Square" : `${b.item.owner.name ?? ""} (${b.item.owner.email})`}</p>}
       <p>Renter: {b.renter.name} ({b.renter.email}) · <Link className="inline-link" href={`/admin/messages/${b.renter.id}`}>Message renter</Link></p>

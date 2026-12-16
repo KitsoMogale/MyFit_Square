@@ -117,6 +117,7 @@ model SecurityDeposit {
   amountCents Int
   currency String @default("ZAR")
   status DepositStatus @default(PENDING)
+  renterPaidAt DateTime?
   provider String
   providerReference String @unique
   refundReference String? @unique
@@ -148,6 +149,7 @@ model Booking {
   securityType String?
   deliveryLocationId String? @db.Uuid
   paymentDueAt DateTime?
+  renterPaidAt DateTime?
   paymentReceivedAt DateTime?
   returnedAt DateTime?
   completedAt DateTime?

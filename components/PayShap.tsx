@@ -24,11 +24,10 @@ export function PayShapDetails({ amountCents, shapId, reference, status }: { amo
     <p><strong>PayShap ID</strong><br /><code>{shapId}</code> <CopyButton value={shapId} label="Copy ID" /></p>
     <p><strong>Payment reference</strong><br /><code>{reference}</code> <CopyButton value={reference} label="Copy reference" /></p>
     <p role="status"><strong>{status}</strong></p>
-    <ol>
-      <li>Enter our PayShap ID and the exact amount: {money(amountCents)}.</li>
+    <ul>
       <li>Use <strong>{reference}</strong> as the reference, so we can match your payment.</li>
-      <li>Confirm the payment. We confirm here once it shows in our bank account; screenshots are not needed.</li>
-    </ol>
+      <li>Confirm the payment. Admin will verify.</li>
+    </ul>
   </div>;
 }
 
@@ -120,6 +119,13 @@ export function BookingForm({ items, locations, depositCents }: { items: BasketI
     </form>}
     {message && <p role="alert">{message}</p>}
   </div>;
+}
+
+/** "I've paid" button: tells staff to check the bank. It never confirms the payment by itself. */
+export function ReportPaid({ url, body, reportedAt }: { url: string; body: object; reportedAt: string | null }) {
+  const router = useRouter(); const [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
+  if (reportedAt) return <p role="status"><strong>Thanks, we&apos;ll check our bank.</strong> You told us you paid on {reportedAt}. We confirm here once the money shows in our account.</p>;
+  return <><button className="button" disabled={busy} onClick={async () => { if (!confirm("Have you sent the PayShap payment with the reference shown?")) return; setBusy(true); try { await send(url, body); router.refresh(); } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); } }}>I&apos;ve paid</button>{message && <p role="alert">{message}</p>}</>;
 }
 
 export function CancelBooking({ id }: { id: string }) {

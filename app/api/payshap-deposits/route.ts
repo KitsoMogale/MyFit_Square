@@ -10,6 +10,7 @@ import { SECURITY_HELD, nextReference, postMessage, rand } from "@/lib/payshap";
 const input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), amountCents: z.number().int().min(10000).max(100000000) }),
   z.object({ action: z.literal("withdraw"), id: z.string().uuid() }),
+  z.object({ action: z.literal("paid"), id: z.string().uuid() }),
 ]);
 
 export async function POST(request: Request) {
@@ -34,6 +35,13 @@ export async function POST(request: Request) {
       return deposit;
     });
     return result ? NextResponse.json({ id: result.id }, { status: 201 }) : NextResponse.json({ error: "You already have a deposit awaiting payment. Pay that one first, or wait for it to expire." }, { status: 409 });
+  }
+
+  // The renter says they have paid: only alerts staff to check the bank.
+  if (data.action === "paid") {
+    const r = await prisma.securityDeposit.updateMany({ where: { id: data.id, renterId: user.id, provider: "PAYSHAP", status: "PENDING", renterPaidAt: null }, data: { renterPaidAt: new Date() } });
+    if (r.count) await prisma.auditLog.create({ data: { actorId: user.id, action: "DEPOSIT_RENTER_REPORTED_PAID", entityType: "SecurityDeposit", entityId: data.id } });
+    return r.count ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This deposit is not awaiting payment, or you already told us." }, { status: 409 });
   }
 
   // Withdrawal request: staff refund manually by EFT/PayShap and record it.

@@ -7,7 +7,7 @@ import { expireUnpaid } from "@/lib/booking/expiry";
 import { payshapId } from "@/lib/booking/pricing";
 import { statusLabel } from "@/lib/booking/labels";
 import { rand } from "@/lib/payshap";
-import { CancelBooking, PayShapDetails } from "@/components/PayShap";
+import { CancelBooking, PayShapDetails, ReportPaid } from "@/components/PayShap";
 
 export const dynamic = "force-dynamic";
 const when = (d: Date) => new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short" }).format(d);
@@ -33,6 +33,7 @@ export default async function Booking({ params }: { params: Promise<{ id: string
     {b.status === "AWAITING_PAYMENT" && p && b.reference && shapId && <>
       <PayShapDetails amountCents={p.renterTotalCents} shapId={shapId} reference={b.reference} status="Payment not confirmed yet" />
       {b.paymentDueAt && <p>Pay by <strong>{when(b.paymentDueAt)}</strong>, or the booking expires and the dates are released.</p>}
+      <ReportPaid url={`/api/bookings/${b.id}/paid`} body={{}} reportedAt={b.renterPaidAt ? when(b.renterPaidAt) : null} />
     </>}
     {b.status === "PAID_CONFIRMED" && <p><strong>Payment received.</strong> Your booking is confirmed. {b.securityType === "ITEM" ? "Collect the item from us in town and bring your security item." : "We will arrange delivery."}</p>}
     {b.status === "EXPIRED" && <p>This booking expired because payment was not received within 24 hours. If you already paid, <Link className="inline-link" href="/dashboard/messages">message us</Link>.</p>}
