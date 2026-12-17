@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const money = (c: number) => new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" }).format(c / 100);
 
@@ -38,15 +39,42 @@ export type BasketItem = { id: string; title: string; category: string; valueCen
 // The basket lives in this browser only: a convenience list of item ids until the booking is made.
 const BASKET_KEY = "mfs-basket";
 export function readBasket(): string[] { try { const v = JSON.parse(localStorage.getItem(BASKET_KEY) ?? "[]"); return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 10) : []; } catch { return []; } }
-function writeBasket(ids: string[]) { try { localStorage.setItem(BASKET_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ } }
+const BASKET_EVENT = "mfs-basket-change";
+function writeBasket(ids: string[]) { try { localStorage.setItem(BASKET_KEY, JSON.stringify(ids)); } catch { /* storage unavailable */ } window.dispatchEvent(new Event(BASKET_EVENT)); }
+const basketHref = (ids: string[]) => ids.length ? `/book?items=${ids.join(",")}` : "/book";
 
+/** Keeps a component in step with the basket, including changes made in other tabs. */
+function useBasket() {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    const sync = () => setIds(readBasket()); sync();
+    window.addEventListener(BASKET_EVENT, sync); window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(BASKET_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, []);
+  return ids;
+}
+
+/** Header link to the basket, with the number of items in it. */
+export function BasketLink() {
+  const ids = useBasket();
+  return <Link className="text-link basket-link" href={basketHref(ids)} aria-label={`Basket, ${ids.length} item${ids.length === 1 ? "" : "s"}`}>Basket{ids.length > 0 && <span className="badge tone-info">{ids.length}</span>}</Link>;
+}
+
+/** Adds an item and lets the renter keep browsing; the basket stays in the header until they book. */
 export function AddToBasket({ itemId }: { itemId: string }) {
-  const router = useRouter(); const [message, setMessage] = useState("");
+  const ids = useBasket(); const [message, setMessage] = useState("");
+  const inBasket = ids.includes(itemId);
+  if (inBasket) return <div className="added">
+    <span className="pill tone-success">✓ In your basket</span>
+    <Link className="button" href={basketHref(ids)}>View basket ({ids.length}) →</Link>
+    <Link className="inline-link" href="/explore">Keep browsing</Link>
+    <button type="button" className="inline-link" onClick={() => writeBasket(readBasket().filter(x => x !== itemId))}>Remove</button>
+  </div>;
   return <p><button className="button" onClick={() => {
-    const ids = readBasket();
-    if (!ids.includes(itemId)) { if (ids.length >= 10) { setMessage("A booking can have up to 10 items."); return; } ids.push(itemId); writeBasket(ids); }
-    router.push(`/book?items=${ids.join(",")}`);
-  }}>Add to booking →</button>{message && <span role="alert"> {message}</span>}</p>;
+    const current = readBasket();
+    if (current.length >= 10) { setMessage("A booking can have up to 10 items."); return; }
+    writeBasket([...current, itemId]); setMessage("");
+  }}>Add to basket</button>{message && <span role="alert"> {message}</span>}</p>;
 }
 
 /** Restores the basket into the URL when someone opens /book without items. */
@@ -68,7 +96,7 @@ export function BookingForm({ items, locations, depositCents }: { items: BasketI
   const reset = () => setQuote(null);
   const itemIds = items.map(i => i.id);
   const security = () => securityType === "DEPOSIT" ? { securityType, deliveryLocationId: locationId } : { securityType };
-  const remove = (id: string) => { const ids = readBasket().filter(x => x !== id); writeBasket(ids); router.replace(ids.length ? `/book?items=${ids.join(",")}` : "/book"); };
+  const remove = (id: string) => { const ids = readBasket().filter(x => x !== id); writeBasket(ids); router.replace(basketHref(ids)); };
   const location = locations.find(l => l.id === locationId);
 
   async function getQuote(e: React.FormEvent) {
@@ -118,13 +146,14 @@ export function BookingForm({ items, locations, depositCents }: { items: BasketI
       <button className="button" disabled={busy}>{securityType === "ITEM" ? "Submit for review" : "Book and pay by PayShap"}</button>
     </form>}
     {message && <p role="alert">{message}</p>}
+    <p><Link className="inline-link" href="/explore">← Add more items</Link></p>
   </div>;
 }
 
 /** "I've paid" button: tells staff to check the bank. It never confirms the payment by itself. */
 export function ReportPaid({ url, body, reportedAt }: { url: string; body: object; reportedAt: string | null }) {
   const router = useRouter(); const [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
-  if (reportedAt) return <p role="status"><strong>Thanks, we&apos;ll check our bank.</strong> You told us you paid on {reportedAt}. We confirm here once the money shows in our account.</p>;
+  if (reportedAt) return <p className="notice tone-success" role="status"><strong>Thanks, we&apos;ll check our bank.</strong> You told us you paid on {reportedAt}. We confirm here once the money shows in our account.</p>;
   return <><button className="button" disabled={busy} onClick={async () => { if (!confirm("Have you sent the PayShap payment with the reference shown?")) return; setBusy(true); try { await send(url, body); router.refresh(); } catch (e) { setMessage((e as Error).message); } finally { setBusy(false); } }}>I&apos;ve paid</button>{message && <p role="alert">{message}</p>}</>;
 }
 

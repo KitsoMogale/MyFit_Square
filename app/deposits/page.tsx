@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/authorization";
 import { prisma } from "@/lib/db";
 import { expireUnpaid } from "@/lib/booking/expiry";
 import { payshapId } from "@/lib/booking/pricing";
-import { statusLabel } from "@/lib/booking/labels";
+import { StatusPill } from "@/components/Status";
 import { cardPaymentsEnabled, rand } from "@/lib/payshap";
 import { DepositForm, PayShapDetails, ReportPaid, WithdrawDeposit } from "@/components/PayShap";
 
@@ -22,7 +22,7 @@ export default async function Deposits() {
       : <DepositForm />}
     <div className="listing-list">{deposits.filter(d => d !== pending).map(d => <article key={d.id}>
       <h2>{rand(d.amountCents)} deposit</h2>
-      <p>{d.providerReference} · {statusLabel(d.status)} · {d.createdAt.toISOString().slice(0, 10)}</p>
+      <p>{d.providerReference}  · <StatusPill status={d.status} /> · {d.createdAt.toISOString().slice(0, 10)}</p>
       {d.status === "VERIFIED" && <WithdrawDeposit id={d.id} />}
     </article>)}</div>
     {cardPaymentsEnabled() && process.env.NODE_ENV !== "production" && <p><Link className="inline-link" href="/deposits/card">Card payment testing →</Link></p>}

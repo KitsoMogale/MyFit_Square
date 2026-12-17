@@ -9,7 +9,7 @@ import { BasketRestore, BookingForm } from "@/components/PayShap";
 
 export const dynamic = "force-dynamic";
 export default async function Book({ searchParams }: { searchParams: Promise<{ items?: string }> }) {
-  const user = await getCurrentUser(); if (!user) redirect("/login");
+  const user = await getCurrentUser(); if (!user) redirect("/login?next=/book");
   if (!bookingEnabled()) return <main className="inner"><h1>Bookings are not open yet.</h1></main>;
   const raw = (await searchParams).items;
   const ids = [...new Set((raw ?? "").split(",").filter(id => z.string().uuid().safeParse(id).success))].slice(0, MAX_ITEMS);
@@ -17,8 +17,8 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ i
   const items = ids.map(id => found.find(i => i.id === id)).filter(i => !!i);
   // Items are always available; renters can book from today up to 90 days ahead.
   const today = todayInSA(), horizon = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10);
-  const page = (body: React.ReactNode) => <main className="inner"><div className="eyebrow"><span /> YOUR BOOKING</div><h1>Book for <em>a day.</em></h1>{body}</main>;
-  if (!items.length) return page(<>{!raw && <BasketRestore />}<p>Your booking is empty. <Link className="inline-link" href="/explore">Explore items →</Link></p></>);
+  const page = (body: React.ReactNode) => <main className="inner"><div className="eyebrow"><span /> YOUR BASKET</div><h1>Book for <em>a day.</em></h1>{body}</main>;
+  if (!items.length) return page(<>{!raw && <BasketRestore />}<p>Your basket is empty. Add items from <Link className="inline-link" href="/explore">Explore →</Link></p></>);
   const areaId = items[0]!.serviceAreaId;
   const [locations, deposit] = await Promise.all([
     prisma.deliveryLocation.findMany({ where: { serviceAreaId: areaId, active: true }, select: { id: true, name: true, distanceMetres: true }, orderBy: { name: "asc" } }),

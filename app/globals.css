@@ -5,3 +5,15 @@
 .auth-toggle{background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .header-actions form{margin:0}.header-actions button.text-link{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
 .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#c0262d;color:#fff;font-size:10px;font-weight:700}.alert-box{background:#fdf3d8;border-left:4px solid #d9a521;padding:14px 18px}
+/* Importance colours: danger red, warning amber, info blue, success green, neutral grey. */
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.2px;vertical-align:middle;border:1px solid transparent}
+.pill.tone-danger{background:#fde8e8;color:#a61b1b;border-color:#f5c2c2}.pill.tone-warning{background:#fdf3d8;color:#8a5a00;border-color:#f0d58a}.pill.tone-info{background:#e6effb;color:#1d4f91;border-color:#bcd2f0}.pill.tone-success{background:#e4f3e6;color:#22623a;border-color:#b5dcbe}.pill.tone-neutral{background:#eeefe9;color:#59615a;border-color:#dcdfd5}
+.notice,[role=alert]:not(.notice):not(.pill){display:block;padding:12px 16px;border-radius:4px;border-left:4px solid;margin:12px 0;line-height:1.6}
+.notice.tone-info{background:#eef4fc;border-color:#3c78c8}.notice.tone-warning,.alert-box{background:#fdf6e1;border-color:#d9a521}.notice.tone-success{background:#ecf7ee;border-color:#3d9a59}.notice.tone-neutral{background:#f2f3ee;border-color:#a3aa9d}
+.notice.tone-danger,[role=alert]:not(.notice):not(.pill){background:#fdeeee;border-color:#c0262d;color:#7d1515}
+.notice p:last-child{margin-bottom:0}
+.badge.tone-info{background:#3c78c8}.badge.tone-warning{background:#d9a521;color:#2b1d00}
+.basket-link{position:relative;display:inline-flex;align-items:center;gap:6px}
+.todo-list{list-style:none;padding:0;margin:20px 0}.todo-list li{margin:0}
+.added{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+@media(max-width:800px){.header-actions .basket-link{display:inline-flex}}

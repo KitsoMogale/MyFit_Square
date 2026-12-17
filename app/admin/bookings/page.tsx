@@ -3,7 +3,7 @@ import type { BookingStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { adminOrDenied } from "@/lib/admin-page";
 import { expireUnpaid } from "@/lib/booking/expiry";
-import { statusLabel } from "@/lib/booking/labels";
+import { StatusPill } from "@/components/Status";
 import { rand } from "@/lib/payshap";
 import { AdminBookingActions } from "@/components/PayShap";
 import { unpaidOwners } from "@/lib/booking/workflow";
@@ -30,8 +30,8 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
     <p className="filters">{Object.entries(VIEWS).map(([k, v]) => <Link key={k} className={k === view && !search ? "button small" : "inline-link"} href={`/admin/bookings?view=${k}`}>{v.title}</Link>)}</p>
     <form className="search-form"><input name="q" defaultValue={q} placeholder="Search reference, e.g. MFS-2026-00125" /><button className="button small">Find</button></form>
     {!bookings.length ? <p>Nothing here.</p> : <div className="listing-list">{bookings.map(b => <article key={b.id}>
-      <h2>{b.reference ?? "Earlier request"} · {statusLabel(b.status)}</h2>
-      {b.status === "AWAITING_PAYMENT" && b.renterPaidAt && <p role="status"><strong>Renter says they paid</strong> ({b.renterPaidAt.toISOString().slice(0, 16).replace("T", " ")} UTC). Check the bank for {b.reference} before marking paid.</p>}
+      <h2>{b.reference ?? "Earlier request"} <StatusPill status={b.status} /></h2>
+      {b.status === "AWAITING_PAYMENT" && b.renterPaidAt && <p className="notice tone-warning" role="status"><strong>Renter says they paid</strong> ({b.renterPaidAt.toISOString().slice(0, 16).replace("T", " ")} UTC). Check the bank for {b.reference} before marking paid.</p>}
       {b.lines.length ? <ul>{b.lines.map(l => <li key={l.id}><strong>{l.item.title}</strong> ({l.category}) · {rand(l.priceCents)} · {l.companyOwned ? "MyFit Square (company-owned), we keep 100%" : <>owner {l.owner.name ?? l.owner.email} gets {rand(l.ownerEarningsCents)}{l.paidOutAt ? ` · paid ${l.payoutMethod} ${l.payoutReference}` : ""}</>}</li>)}</ul>
         : <p><strong>{b.item.title}</strong> · owner {b.item.companyOwned ? "MyFit Square" : `${b.item.owner.name ?? ""} (${b.item.owner.email})`}</p>}
       <p>Renter: {b.renter.name} ({b.renter.email}) · <Link className="inline-link" href={`/admin/messages/${b.renter.id}`}>Message renter</Link></p>
